@@ -2052,6 +2052,79 @@ def sms_privacy():
     desc = "How P&M Apparel collects, uses, and protects information associated with SMS text messaging, including consent, opt-out, and sharing practices."
     write(path, layout(path, title, desc, body, breadcrumbs([("Home", "/"), ("SMS Privacy Policy", path)]), noindex=True))
 
+SMS_TERMS_EFFECTIVE = "October 29, 2026"
+
+def sms_terms():
+    # Hidden page: noindex, not in sitemap, llms.txt, nav, or footer.
+    # Exists for carrier / messaging platform (10DLC) registration.
+    path = "/SMS-Terms/"
+    bullets = "".join(f"<li>{esc(b)}</li>" for b in [
+        "Order status and production updates",
+        "Artwork or proof approvals",
+        "Pickup or delivery coordination",
+        "Scheduling",
+        "Responses to customer questions",
+        "Account or order-related communications",
+        "Other customer service communications",
+    ])
+    body = f"""
+<section class="texture hero" style="padding:84px 0 72px">
+  <div class="wrap">
+    <h1>SMS Terms &amp; Conditions</h1>
+    <p class="lead">Effective Date: {SMS_TERMS_EFFECTIVE}</p>
+  </div>
+</section>
+<section>
+  <div class="wrap">
+  <div class="prose">
+    <p>These SMS Terms &amp; Conditions govern text messaging communications provided by P&amp;M Apparel (&ldquo;P&amp;M Apparel,&rdquo; &ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;).</p>
+    <p>By opting in to or requesting SMS communications from P&amp;M Apparel, you agree to these SMS Terms &amp; Conditions.</p>
+    <h2>SMS Program Description</h2>
+    <p>P&amp;M Apparel uses SMS for individual customer-care and business communications.</p>
+    <p>Messages may include:</p>
+    <ul>{bullets}</ul>
+    <p>P&amp;M Apparel does not use this SMS program for unsolicited bulk marketing or mass promotional messaging.</p>
+    <h2>Consent to Receive Messages</h2>
+    <p>Customers and other business contacts may consent to receive SMS messages from P&amp;M Apparel verbally, in writing, during an order or customer-service interaction, by initiating a text conversation, or by otherwise requesting SMS communication.</p>
+    <p>Consent to receive SMS messages is optional and is not a condition of purchasing products or services from P&amp;M Apparel.</p>
+    <h2>Message Frequency</h2>
+    <p>Message frequency varies depending on your orders, customer-service interactions, and communications with P&amp;M Apparel.</p>
+    <h2>Message and Data Rates</h2>
+    <p>Message and data rates may apply.</p>
+    <p>Your wireless carrier may charge fees according to your mobile service plan.</p>
+    <h2>Opting Out</h2>
+    <p>You may stop receiving SMS messages from P&amp;M Apparel at any time by replying:</p>
+    <p><strong>STOP</strong></p>
+    <p>After opting out, you will no longer receive SMS messages from the applicable P&amp;M Apparel number unless you later provide consent to resume messaging.</p>
+    <p>You may reply <strong>START</strong> to opt back in where supported.</p>
+    <h2>Help</h2>
+    <p>For assistance, reply:</p>
+    <p><strong>HELP</strong></p>
+    <p>You may also contact P&amp;M Apparel at:</p>
+    <p>Email: <a href="mailto:{EMAIL}">{EMAIL}</a><br>
+    Phone: <a href="tel:{PHONE_TEL}">{PHONE}</a><br>
+    Website: <a href="/">https://www.pmapparel.com/</a></p>
+    <h2>Privacy</h2>
+    <p>Mobile phone numbers, SMS opt-in information, and SMS consent information will not be sold, rented, or shared with third parties for their own marketing or promotional purposes.</p>
+    <p>For additional information regarding how P&amp;M Apparel handles information associated with SMS communications, please review our SMS Privacy Policy:</p>
+    <p><a href="/SMS-Privacy/">https://www.pmapparel.com/SMS-Privacy/</a></p>
+    <h2>Carrier and Delivery Information</h2>
+    <p>Wireless carriers are not responsible for delayed or undelivered messages. SMS availability may depend on your wireless carrier, device, and service availability.</p>
+    <h2>Changes to These Terms</h2>
+    <p>P&amp;M Apparel may update these SMS Terms &amp; Conditions periodically. The effective date at the top of this page indicates when these terms were most recently updated.</p>
+    <h2>Contact P&amp;M Apparel</h2>
+    <p>Questions regarding these SMS Terms &amp; Conditions may be directed to:</p>
+    <p>P&amp;M Apparel<br>
+    Email: <a href="mailto:{EMAIL}">{EMAIL}</a><br>
+    Phone: <a href="tel:{PHONE_TEL}">{PHONE}</a><br>
+    Website: <a href="/">https://www.pmapparel.com/</a></p>
+  </div>
+  </div>
+</section>"""
+    title = "SMS Terms & Conditions | P&M Apparel"
+    desc = "Terms governing P&M Apparel SMS text messaging, including program description, consent, message frequency, rates, and STOP and HELP instructions."
+    write(path, layout(path, title, desc, body, breadcrumbs([("Home", "/"), ("SMS Terms & Conditions", path)]), noindex=True))
+
 def contact():
     path = "/contact/"
     body = f"""
@@ -2376,6 +2449,8 @@ VERCEL_CONFIG = {
         {"source": "/quote/", "destination": QUOTE_FORM, "permanent": False},
         {"source": "/sms-privacy", "destination": "/SMS-Privacy/", "permanent": True},
         {"source": "/sms-privacy/", "destination": "/SMS-Privacy/", "permanent": True},
+        {"source": "/sms-terms", "destination": "/SMS-Terms/", "permanent": True},
+        {"source": "/sms-terms/", "destination": "/SMS-Terms/", "permanent": True},
     ],
     "headers": [
         {"source": "/(.*)",
@@ -2488,6 +2563,7 @@ if __name__ == "__main__":
     scholarships()
     privacy()
     sms_privacy()
+    sms_terms()
     contact()
     faq_page()
     blog()

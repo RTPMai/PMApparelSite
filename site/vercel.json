@@ -25,6 +25,16 @@
       "source": "/sms-privacy/",
       "destination": "/SMS-Privacy/",
       "permanent": true
+    },
+    {
+      "source": "/sms-terms",
+      "destination": "/SMS-Terms/",
+      "permanent": true
+    },
+    {
+      "source": "/sms-terms/",
+      "destination": "/SMS-Terms/",
+      "permanent": true
     }
   ],
   "headers": [
