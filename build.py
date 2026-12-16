@@ -289,6 +289,20 @@ footer.site .fine{color:#9a9a9a;font-size:.85rem;margin-top:34px;border-top:1px 
 .flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;padding:26px 18px}
 .flip-back{transform:rotateY(180deg);overflow-y:auto;text-align:left;padding:20px 16px}
 .flip-back h3{text-align:center;margin-bottom:10px}
+.flip-back .yr{font-family:var(--body);font-weight:400;font-size:.8rem;letter-spacing:0;color:var(--gray);white-space:nowrap}
+/* phones: cards are too narrow to flip, so a tap opens this pop-up instead */
+.meet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;border:0;border-top:4px solid var(--ink);background:#fff;color:var(--ink);padding:28px 24px calc(28px + env(safe-area-inset-bottom))}
+.meet::backdrop{background:rgba(0,0,0,.7)}
+.meet[open]{animation:meetup .25s ease-out}
+@keyframes meetup{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.meet[open]{animation:none}}
+.meet-top{display:flex;align-items:center;gap:16px;padding-right:44px;margin-bottom:18px}
+.meet-top img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:center 22%;flex:none}
+.meet-top h3{font-size:1.2rem;margin:0}
+.meet-top p{color:var(--gray);font-size:.95rem;margin:0}
+.meet .q{font-family:var(--head);font-size:.85rem;margin:16px 0 2px}
+.meet .a{font-size:1rem;color:#444;margin:0}
+.meet-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:1.8rem;line-height:1;cursor:pointer}
 .flip-back .q{font-family:var(--head);font-size:.72rem;color:var(--ink);margin:10px 0 2px}
 .flip-back .a{font-size:.82rem;color:var(--gray);margin:0}
 .flip-front{padding-bottom:34px}
@@ -1709,7 +1723,7 @@ ABOUT_EXTRAS_PER_CARD = 2
 ABOUT_EXTRA_MAX_LEN = 110   # keeps the flip side from needing a scrollbar
 
 
-# Year each person started, shown on the front of their card. Keyed by photo slug.
+# Year each person started, shown on the back of their card. Keyed by photo slug.
 START_YEAR = {
     "megan": 2013, "ryan": 2015, "jacob": 2020, "kim": 2013, "margo": 2018,
     "amanda": 2022, "hannah": 2023, "alexis": 2023, "abby": 2025, "alex": 2022,
@@ -1783,8 +1797,8 @@ def about():
         f'<div class="teamcard flipcard" tabindex="0" role="button" aria-pressed="false" aria-label="Meet {n}, {r}">'
         f'<div class="flip-inner"><div class="flip-front">'
         f'<img src="/assets/photos/team/{p}.jpg" alt="{n}, {r} at P&M Apparel" loading="lazy" width="240" height="240">'
-        f'<h3>{n.lower()}.</h3><p><b>{r}</b></p><p>since {START_YEAR[p]}</p><p class="fliphint">tap to meet me</p></div>'
-        f'<div class="flip-back"><h3>{n.split()[0].lower()}.</h3>'
+        f'<h3>{n.lower()}.</h3><p><b>{r}</b></p><p class="fliphint">tap to meet me</p></div>'
+        f'<div class="flip-back"><h3>{n.split()[0].lower()}. <span class="yr">since {START_YEAR[p]}</span></h3>'
         + "".join(f'<p class="q">{esc(q)}</p><p class="a">{esc(a)}</p>'
                     for q, a in list(qa) + _extras.get(p, []))
         + '</div></div></div>'
@@ -1804,12 +1818,40 @@ def about():
   </div>
 </section>
 {cta_band("come say hi.", "1100 S 5th St in Polk City.<br><span style=\"white-space:nowrap\">Monday to Friday, 8am to 5pm.</span>")}
+<dialog class="meet" id="meet" aria-labelledby="meet-name">
+  <button class="meet-x" type="button" aria-label="Close">&times;</button>
+  <div class="meet-top"><img alt="" width="84" height="84"><div><h3 id="meet-name"></h3><p class="meet-role"></p><p class="meet-yr"></p></div></div>
+  <div class="meet-qa"></div>
+</dialog>
 <script>
-document.querySelectorAll(".flipcard").forEach(function(c){{
-  function flip(){{var on=c.classList.toggle("flipped");c.setAttribute("aria-pressed",on);}}
-  c.addEventListener("click",flip);
-  c.addEventListener("keydown",function(e){{if(e.key==="Enter"||e.key===" "){{e.preventDefault();flip();}}}});
-}});
+(function(){{
+  var small=window.matchMedia("(max-width:700px)"),d=document.getElementById("meet"),canPop=!!d.showModal;
+  function meet(c){{
+    d.querySelector("img").src=c.querySelector("img").src;
+    d.querySelector("h3").textContent=c.querySelector(".flip-front h3").textContent;
+    d.querySelector(".meet-role").textContent=c.querySelector(".flip-front b").textContent;
+    d.querySelector(".meet-yr").textContent=c.querySelector(".yr").textContent;
+    var qa=d.querySelector(".meet-qa");qa.textContent="";
+    c.querySelectorAll(".flip-back .q,.flip-back .a").forEach(function(x){{qa.appendChild(x.cloneNode(true));}});
+    document.documentElement.style.overflow="hidden";
+    d.showModal();d.scrollTop=0;
+  }}
+  d.addEventListener("close",function(){{document.documentElement.style.overflow="";}});
+  d.querySelector(".meet-x").addEventListener("click",function(){{d.close();}});
+  d.addEventListener("click",function(e){{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();}});
+  small.addEventListener("change",function(){{
+    if(d.open)d.close();
+    document.querySelectorAll(".flipcard.flipped").forEach(function(c){{c.classList.remove("flipped");c.setAttribute("aria-pressed","false");}});
+  }});
+  document.querySelectorAll(".flipcard").forEach(function(c){{
+    function go(){{
+      if(small.matches&&canPop){{meet(c);return;}}
+      c.setAttribute("aria-pressed",c.classList.toggle("flipped"));
+    }}
+    c.addEventListener("click",go);
+    c.addEventListener("keydown",function(e){{if(e.key==="Enter"||e.key===" "){{e.preventDefault();go();}}}});
+  }});
+}})();
 </script>"""
     title = "About P&M Apparel | Woman-Owned Custom Apparel in Iowa Since 1987"
     desc = "P&M Apparel is a woman-owned, third-generation family business in Polk City, Iowa. From Phyllis and Melvin's basement in 1987 to shipping worldwide today."

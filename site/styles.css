@@ -140,6 +140,20 @@ footer.site .fine{color:#9a9a9a;font-size:.85rem;margin-top:34px;border-top:1px 
 .flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;padding:26px 18px}
 .flip-back{transform:rotateY(180deg);overflow-y:auto;text-align:left;padding:20px 16px}
 .flip-back h3{text-align:center;margin-bottom:10px}
+.flip-back .yr{font-family:var(--body);font-weight:400;font-size:.8rem;letter-spacing:0;color:var(--gray);white-space:nowrap}
+/* phones: cards are too narrow to flip, so a tap opens this pop-up instead */
+.meet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;border:0;border-top:4px solid var(--ink);background:#fff;color:var(--ink);padding:28px 24px calc(28px + env(safe-area-inset-bottom))}
+.meet::backdrop{background:rgba(0,0,0,.7)}
+.meet[open]{animation:meetup .25s ease-out}
+@keyframes meetup{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.meet[open]{animation:none}}
+.meet-top{display:flex;align-items:center;gap:16px;padding-right:44px;margin-bottom:18px}
+.meet-top img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:center 22%;flex:none}
+.meet-top h3{font-size:1.2rem;margin:0}
+.meet-top p{color:var(--gray);font-size:.95rem;margin:0}
+.meet .q{font-family:var(--head);font-size:.85rem;margin:16px 0 2px}
+.meet .a{font-size:1rem;color:#444;margin:0}
+.meet-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:1.8rem;line-height:1;cursor:pointer}
 .flip-back .q{font-family:var(--head);font-size:.72rem;color:var(--ink);margin:10px 0 2px}
 .flip-back .a{font-size:.82rem;color:var(--gray);margin:0}
 .flip-front{padding-bottom:34px}
