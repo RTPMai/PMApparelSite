@@ -72,6 +72,7 @@ a.cell:hover .cellsub,a.cell:focus .cellsub{color:#cfcfcf}
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:34px 20px;text-align:center}
 .stat b{font-family:var(--head);font-size:clamp(2.1rem,4vw,3rem);display:block;line-height:1;margin-bottom:8px}
+.stat a{color:#fff}
 .stat span{color:#bdbdbd;font-size:.92rem;display:block;max-width:22ch;margin:0 auto}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr);gap:28px 14px}}
 @media(max-width:700px){.stat b{font-size:1.9rem}.stat span{font-size:.82rem}}

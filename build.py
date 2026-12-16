@@ -24,6 +24,10 @@ UPDATED_HUMAN = datetime.date.fromisoformat(TODAY).strftime("%B %Y")
 PHONE = "(515) 984-7740"
 PHONE_TEL = "+15159847740"
 EMAIL = "info@pmapparel.com"
+# Open jobs. Empty = About page says no openings, shows no email, and the footer
+# link is hidden. Add a title, e.g. ["Screen Printer"], and rebuild to turn the
+# email prompt and the footer "Work here" link back on. Clear it when filled.
+OPENINGS = []
 ADDR = "1100 S 5th St"
 CITY = "Polk City"
 STATE = "IA"
@@ -217,6 +221,7 @@ a.cell:hover .cellsub,a.cell:focus .cellsub{color:#cfcfcf}
 /* stats */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:34px 20px;text-align:center}
 .stat b{font-family:var(--head);font-size:clamp(2.1rem,4vw,3rem);display:block;line-height:1;margin-bottom:8px}
+.stat a{color:#fff}
 .stat span{color:#bdbdbd;font-size:.92rem;display:block;max-width:22ch;margin:0 auto}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr);gap:28px 14px}}
 @media(max-width:700px){.stat b{font-size:1.9rem}.stat span{font-size:.82rem}}
@@ -491,6 +496,7 @@ def layout(path, title, desc, body, extra_schema=None, og_type="website", noinde
         <li><a href="{STORES_URL}">Online stores</a></li>
         <li><a href="/iowa-on-demand/">Iowa On Demand</a></li>
         <li><a href="/shirts-for-scholarships/">Shirts for Scholarships</a></li>
+        {'<li><a href="/about-us/#work-here">Work here</a></li>' if OPENINGS else ''}
         <li><a href="/press/">Press &amp; recognition</a></li>
         <li><a href="{SPONSOR_URL}">Sponsorship requests</a></li>
         <li><a href="{FLYOVER_URL}">Flyover Con</a></li>
@@ -743,7 +749,7 @@ def home():
     <div class="stat"><b>{GBP_RATING}</b><span>stars across {GBP_COUNT} Google reviews</span></div>
     <div class="stat"><b>24</b><span>hours to a typical quote</span></div>
     <div class="stat"><b>1</b><span>piece minimum. yes, really</span></div>
-    <div class="stat"><b>16</b><span>real humans on the crew. zero robots</span></div>
+    <div class="stat"><b>16</b><span><a href="/about-us/#crew">real humans on the crew.</a> zero robots</span></div>
   </div>
 </section>
 <section class="splitrow">
@@ -1421,7 +1427,7 @@ TEAM = [
     ("Maggie Barbour", "screen printer", "maggie", [("what would you say ya' do here?", "I reclaim screens, coat them, and burn films. I also help on the embroidery side when needed.")]),
     ("Bailee Bishop", "screen printer", "bailee", [("what would you say ya' do here?", "Reclaiming, coating, and rinsing screens, plus pulling and boxing orders.")]),
     ("Taylor Price", "embroidery tech", "taylor", [("what would you say ya' do here?", "I hoop garments and put them on a machine to get a brand new design.")]),
-    ("Nicole Printy", "embroidery tech", "nicole", [("what would you say ya' do here?", "I work with the embroidery team to get the best designs onto each piece.")]),
+    ("Nicole Templeton", "embroidery tech", "nicole", [("what would you say ya' do here?", "I work with the embroidery team to get the best designs onto each piece.")]),
     ("Tess Collins", "shipping specialist", "tess", [("what would you say ya' do here?", "In charge of checking in orders, compiling, and shipping them out.")]),
     ("Quinn Taylor", "screen printer", "quinn", [("what would you say ya' do here?", "I help make shirts.")]),
 ]
@@ -1703,6 +1709,15 @@ ABOUT_EXTRAS_PER_CARD = 2
 ABOUT_EXTRA_MAX_LEN = 110   # keeps the flip side from needing a scrollbar
 
 
+# Year each person started, shown on the front of their card. Keyed by photo slug.
+START_YEAR = {
+    "megan": 2013, "ryan": 2015, "jacob": 2020, "kim": 2013, "margo": 2018,
+    "amanda": 2022, "hannah": 2023, "alexis": 2023, "abby": 2025, "alex": 2022,
+    "maggie": 2022, "bailee": 2023, "taylor": 2021, "nicole": 2026, "tess": 2021,
+    "quinn": 2024,
+}
+
+
 def deal_extras(per_card=ABOUT_EXTRAS_PER_CARD):
     """Pick `per_card` random extras for each team member, fresh every build.
 
@@ -1728,6 +1743,12 @@ def deal_extras(per_card=ABOUT_EXTRAS_PER_CARD):
 def about():
     path = "/about-us/"
     _extras = deal_extras()
+    if OPENINGS:
+        work_here = (f'<p>Now hiring: <b>{esc(", ".join(OPENINGS))}</b>. Email '
+                     f'<a href="mailto:{EMAIL}?subject=I%20want%20to%20work%20at%20P%26M">{EMAIL}</a> '
+                     "and tell us who you are and why you'd be good at&nbsp;it.</p>")
+    else:
+        work_here = "<p>No openings right now. When we have one, it'll be posted right&nbsp;here.</p>"
     body = f"""
 <section class="texture hero" style="padding:84px 0 72px">
   <div class="wrap">
@@ -1754,7 +1775,7 @@ def about():
     <p>Walk the production floor and you'll find a small snapshot taped to the side of one of our presses: three generations of the women who built this company. It's not decoration. It's a reminder of whose name is on the sign.</p>
   </div>
 </section>
-<section>
+<section id="crew" style="scroll-margin-top:70px">
   <div class="wrap">
     <h2>the crew.</h2>
     <p style="max-width:60ch;margin-bottom:26px">Sixteen people who print it, stitch it, pack it, and answer the phone when you call. In their own&nbsp;words:</p>
@@ -1762,12 +1783,16 @@ def about():
         f'<div class="teamcard flipcard" tabindex="0" role="button" aria-pressed="false" aria-label="Meet {n}, {r}">'
         f'<div class="flip-inner"><div class="flip-front">'
         f'<img src="/assets/photos/team/{p}.jpg" alt="{n}, {r} at P&M Apparel" loading="lazy" width="240" height="240">'
-        f'<h3>{n.lower()}.</h3><p><b>{r}</b></p><p class="fliphint">tap to meet me</p></div>'
+        f'<h3>{n.lower()}.</h3><p><b>{r}</b></p><p>since {START_YEAR[p]}</p><p class="fliphint">tap to meet me</p></div>'
         f'<div class="flip-back"><h3>{n.split()[0].lower()}.</h3>'
         + "".join(f'<p class="q">{esc(q)}</p><p class="a">{esc(a)}</p>'
                     for q, a in list(qa) + _extras.get(p, []))
         + '</div></div></div>'
         for n, r, p, qa in TEAM)}</div>
+    <div id="work-here" style="max-width:60ch;margin-top:44px;scroll-margin-top:110px">
+      <h3>want to work here?</h3>
+      {work_here}
+    </div>
   </div>
 </section>
 <section class="imgband"><img src="/assets/photos/building-sign-close.jpg" alt="The P&M Apparel building and sign in Polk City" loading="lazy"></section>
