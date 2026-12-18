@@ -47,7 +47,7 @@ details.mnav{display:none}
 /* sections */
 section{padding:72px 0}
 .dark{background:var(--ink);color:#fff}
-.texture{background:var(--ink) url('/assets/texture-white20.png') repeat;background-size:339px 449px;color:#fff}
+.texture{background:var(--ink) url('/assets/texture-white20.webp') repeat;background-size:339px 449px;color:#fff}
 .band{padding:44px 0}
 .hero{padding:104px 0 96px}
 .hero h1{max-width:14ch}
@@ -162,7 +162,7 @@ footer.site .fine{color:#9a9a9a;font-size:.85rem;margin-top:34px;border-top:1px 
 
 /* photo hero */
 .hero.photo{background:linear-gradient(90deg,rgba(10,10,10,.88) 0%,rgba(10,10,10,.55) 55%,rgba(10,10,10,.25) 100%),var(--hero-img) center/cover no-repeat #111;color:#fff}
-@media(max-width:700px){.hero.photo{background:linear-gradient(rgba(10,10,10,.82),rgba(10,10,10,.82)),var(--hero-img) center/cover no-repeat #111}}
+@media(max-width:700px){.hero.photo{background:linear-gradient(rgba(10,10,10,.82),rgba(10,10,10,.82)),var(--hero-sm,var(--hero-img)) center/cover no-repeat #111}}
 .imgframe{border:2px solid var(--ink);display:block}
 .photostrip{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--ink);border:2px solid var(--ink)}
 @media(max-width:700px){.photostrip{grid-template-columns:repeat(2,1fr)}}

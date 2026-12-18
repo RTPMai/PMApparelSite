@@ -10,9 +10,9 @@ GBP_READ_URL = f"https://search.google.com/local/reviews?placeid={GBP_PLACE_ID}"
 GBP_WRITE_URL = f"https://search.google.com/local/writereview?placeid={GBP_PLACE_ID}"
 # Refresh these two occasionally (they change slowly) and re-run build.py:
 GBP_RATING = "4.9"
-GBP_COUNT = "328"
+GBP_COUNT = "351"
 
-TODAY = "2026-10-09"
+TODAY = "2026-12-18"
 
 # Flyover Con lives at its own domain. /flyover-con/ here is a short intro page
 # that links out to it.
@@ -196,7 +196,7 @@ details.mnav{display:none}
 /* sections */
 section{padding:72px 0}
 .dark{background:var(--ink);color:#fff}
-.texture{background:var(--ink) url('/assets/texture-white20.png') repeat;background-size:339px 449px;color:#fff}
+.texture{background:var(--ink) url('/assets/texture-white20.webp') repeat;background-size:339px 449px;color:#fff}
 .band{padding:44px 0}
 .hero{padding:104px 0 96px}
 .hero h1{max-width:14ch}
@@ -311,7 +311,7 @@ footer.site .fine{color:#9a9a9a;font-size:.85rem;margin-top:34px;border-top:1px 
 
 /* photo hero */
 .hero.photo{background:linear-gradient(90deg,rgba(10,10,10,.88) 0%,rgba(10,10,10,.55) 55%,rgba(10,10,10,.25) 100%),var(--hero-img) center/cover no-repeat #111;color:#fff}
-@media(max-width:700px){.hero.photo{background:linear-gradient(rgba(10,10,10,.82),rgba(10,10,10,.82)),var(--hero-img) center/cover no-repeat #111}}
+@media(max-width:700px){.hero.photo{background:linear-gradient(rgba(10,10,10,.82),rgba(10,10,10,.82)),var(--hero-sm,var(--hero-img)) center/cover no-repeat #111}}
 .imgframe{border:2px solid var(--ink);display:block}
 .photostrip{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--ink);border:2px solid var(--ink)}
 @media(max-width:700px){.photostrip{grid-template-columns:repeat(2,1fr)}}
@@ -2000,7 +2000,7 @@ def scholarships():
     <h2>shirts for scholarships.</h2>
     <p>The P&amp;M Apparel Shirts for Scholarships Fund is dedicated to helping youth in the school districts we serve through <a href="/iowa-on-demand/">Iowa On Demand</a>: {schools_html}. Its vision: empowering Central Iowa youth with need-based educational resources.</p>
     <p>Each year we award need-based scholarships to deserving graduating high school seniors pursuing a course of study at a two-year or four-year college, university, or trade program. Recipients are selected on need and program criteria, and funds are awarded after proof of enrollment.</p>
-    <p><b>For 2026:</b> the fund's award ceiling is <b>$2,000</b>, with an individual maximum award of <b>$1,000</b>. Applications are due before <b>May 22 at 5:00 pm</b>. <a href="https://drive.google.com/file/d/1VTxwOn9fDHrAfLU10RGA2es_fbgbmrGE/view" rel="noopener">Download the application.</a></p>
+    <p><b>2027 applications:</b> the application and deadline for 2027 will be posted here once they're set. Questions in the meantime? Call or email us.</p>
     <h2>sponsorships and donations.</h2>
     <p>Teams, events, fundraisers, and organizations can submit a <a href="{SPONSOR_URL}">sponsorship request</a> any time. We review every request and support as many as we can. We're always grateful to support the people who support our community.</p>
   </div>
@@ -2614,6 +2614,91 @@ Bigger changes: edit `build.py` and re-run `python3 build.py` (or just ask Claud
 Export web-size JPGs (1600px wide, ~200-400KB) from the Dropbox `Website Assets/Photos 2024` folder into `site/assets/photos/`, then add `<img>` tags where wanted. Good hero/section candidates: press and production shots (PM-07x-09x series), team shots, and Megan's headshot for the About page.
 """)
 
+# ---------------------------------------------------------------------------
+# Speed pass. Runs after every page is written. Makes WebP copies of the photos
+# at a few widths, then rewrites the HTML so phones download small files:
+#   - every /assets/photos/*.jpg <img> gets a WebP srcset, real width/height,
+#     and the first photo on a page loads with high priority
+#   - the homepage hero background gets a preload and a phone-sized version
+#   - the stylesheet is inlined so nothing blocks the first paint
+#   - logo and textures get small WebP copies
+# The original JPGs stay (og:image, schema and anything external still use them).
+PHOTO_WIDTHS = (800, 1200, 1600)
+
+def _webp(src, dst, width=None, q=72):
+    from PIL import Image
+    if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
+        return
+    im = Image.open(src)
+    im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+    if width and im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    im.save(dst, "WEBP", quality=q, method=5)
+
+def speed_pass():
+    from PIL import Image
+    photos = os.path.join(OUT, "assets/photos")
+    dims = {}
+    for root, _, files in os.walk(photos):
+        for f in files:
+            if not f.endswith(".jpg"):
+                continue
+            src = os.path.join(root, f)
+            rel = os.path.relpath(src, OUT).replace(os.sep, "/")
+            w, h = Image.open(src).size
+            stem = src[:-4]
+            if "/team/" in rel:
+                _webp(src, stem + ".webp", 240, 75)
+                dims[rel] = (w, h, [(240, stem + ".webp")])
+            else:
+                vs = []
+                for pw in PHOTO_WIDTHS:
+                    if pw <= w:
+                        _webp(src, f"{stem}-{pw}.webp", pw)
+                        vs.append((pw, f"{stem}-{pw}.webp"))
+                dims[rel] = (w, h, vs)
+    _webp(os.path.join(OUT, "assets/logo-white.png"), os.path.join(OUT, "assets/logo-white-128.webp"), 128, 85)
+    for t in ("texture-white20",):
+        _webp(os.path.join(OUT, f"assets/{t}.png"), os.path.join(OUT, f"assets/{t}.webp"), None, 80)
+    url = lambda p: "/" + os.path.relpath(p, OUT).replace(os.sep, "/")
+    css = re.sub(r"\s*\n\s*", "", CSS)
+
+    def fix_img(m, first):
+        tag, rel = m.group(0), m.group(1)
+        if rel not in dims:
+            return tag
+        w, h, vs = dims[rel]
+        if "/team/" in rel:
+            return tag.replace(f'src="/{rel}"', f'src="{url(vs[0][1])}"')
+        srcset = ", ".join(f"{url(p)} {pw}w" for pw, p in vs)
+        new = tag.replace(f'src="/{rel}"', f'src="{url(vs[-1][1])}" srcset="{srcset}" sizes="100vw"')
+        if " width=" not in new:
+            new = new.replace("<img ", f'<img width="{w}" height="{h}" ', 1)
+        if first[0] and "loading=" not in new:
+            new = new.replace("<img ", '<img fetchpriority="high" ', 1)
+            first[0] = False
+        return new
+
+    for root, _, files in os.walk(OUT):
+        for f in files:
+            if not f.endswith(".html"):
+                continue
+            p = os.path.join(root, f)
+            doc = open(p, encoding="utf-8").read()
+            first = [True]
+            doc = re.sub(r'<img [^>]*src="/(assets/photos/[^"]+\.jpg)"[^>]*>', lambda m: fix_img(m, first), doc)
+            doc = doc.replace('src="/assets/logo-white.png"', 'src="/assets/logo-white-128.webp"')
+            hm = re.search(r"--hero-img:url\('/(assets/photos/[^']+)\.jpg'\)", doc)
+            if hm:
+                b = "/" + hm.group(1)
+                doc = doc.replace(hm.group(0), f"--hero-img:url('{b}-1600.webp');--hero-sm:url('{b}-800.webp')")
+                pre = (f'<link rel="preload" as="image" href="{b}-800.webp" media="(max-width:700px)" fetchpriority="high">\n'
+                       f'<link rel="preload" as="image" href="{b}-1600.webp" media="(min-width:701px)" fetchpriority="high">\n')
+                doc = doc.replace('<link rel="stylesheet" href="/styles.css">', pre + '<link rel="stylesheet" href="/styles.css">', 1)
+            doc = doc.replace('<link rel="stylesheet" href="/styles.css">', f"<style>{css}</style>")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(doc)
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     generate_favicons()
@@ -2637,5 +2722,6 @@ if __name__ == "__main__":
     notfound()
     site_files()
     readme()
+    speed_pass()
     n = sum(len(files) for _, _, files in os.walk(OUT))
     print(f"Built {n} files into {OUT}/")
