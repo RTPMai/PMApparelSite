@@ -36,7 +36,7 @@ ZIP = "50226"
 # QUOTE_FORM is the real form. Every link on the site uses QUOTE_URL (/quote/),
 # which vercel.json redirects to QUOTE_FORM, so swapping forms is a one-line
 # change here with no link hunting.
-QUOTE_FORM = "https://wkf.ms/3WiETfm"
+QUOTE_FORM = "https://alliteration.pmapparel.com/intake-go.html"
 QUOTE_URL = "/quote/"
 # Dedicated intake form for state tournament / Drake Relays orders. Used on the
 # state shirts service page in place of the general quote form.
