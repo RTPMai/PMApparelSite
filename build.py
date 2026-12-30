@@ -2301,6 +2301,193 @@ def blog_author(u):
               "worksFor": {"@id": BASE + "/#business"}}
     return person, name, role, human, iso + "-01"
 
+def print_quiz():
+    """Magazine-style 'which print location are you?' quiz at the top of the
+    print location post. Styles live here, not in CSS, so no other page changes.
+    Result write-ups are read from the post itself (h3 + the p after it), so
+    editing the post edits the quiz. The h3 text must match the names in L."""
+    block = r"""
+<style>
+.cq{--pk:#ff2e88;--ps:#ffe3ef;border:3px solid var(--ink);background:var(--ps);color:var(--ink);margin:0 0 56px;scroll-margin-top:96px}
+.cq[hidden]{display:none}
+.cq-top{background:var(--pk);color:var(--ink);padding:10px 20px;font-family:var(--head);font-size:.78rem;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px}
+.cq-top button{font:inherit;background:none;border:0;color:var(--ink);-webkit-text-fill-color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0}
+.cq-bar{height:6px;background:#fff}
+.cq-bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.cq-in{padding:34px 28px 32px}
+.cq-in:focus{outline:none}
+.prose .cq h2{margin:0 0 .45em;font-size:clamp(1.9rem,6vw,3.1rem);line-height:1}
+.cq h2 em,.cq-name em{font-family:Didot,'Bodoni 72','Bodoni MT','Playfair Display',Georgia,serif;font-weight:400;font-style:italic;letter-spacing:-.02em}
+.cq h3{font-size:1.4rem;line-height:1.15;margin-bottom:18px}
+.cq-start{display:grid;grid-template-columns:1fr 190px;gap:24px;align-items:center}
+.cq-opts{display:grid;gap:10px}
+.cq-opts button{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font-family:var(--body);font-size:1rem;line-height:1.4;text-align:left;padding:14px 16px;background:#fff;color:var(--ink);-webkit-text-fill-color:var(--ink);-webkit-appearance:none;appearance:none;border:2px solid var(--ink);border-radius:0;cursor:pointer}
+.cq-opts b{font-family:var(--head);line-height:1.3}
+.cq-opts button:focus-visible{background:var(--pk)}
+@media(hover:hover){.cq-opts button:hover{background:var(--pk)}}
+.cq-res{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center}
+.cq-res svg,.cq-start svg{width:100%;height:auto;display:block}
+.cq-kick{font-family:var(--head);font-size:.85rem;margin:0 0 6px}
+.prose .cq .cq-name{font-size:clamp(2.1rem,7vw,3.2rem);line-height:.98;margin:0 0 .35em}
+.cq-match{background:#fff;border:2px solid var(--ink);padding:14px 18px;margin:24px 0 0}
+.cq-match b{font-family:var(--head)}
+.cq .btn-row{margin-top:20px}
+.cq .btn-row button{cursor:pointer;border-radius:0;-webkit-appearance:none;appearance:none;line-height:1.65}
+.cq #cq-share{background:#fff;border-color:var(--ink);color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.cq-hit{transform-box:fill-box;transform-origin:center;animation:cqhit .45s .15s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes cqhit{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cq-hit{animation:none}}
+@media(max-width:600px){.cq-in{padding:26px 18px}.cq-start,.cq-res{grid-template-columns:1fr;gap:18px}.cq-start svg,.cq-res svg{max-width:190px;margin:0 auto}}
+</style>
+<div class="cq" id="cq" hidden>
+  <div class="cq-top"><span id="cq-step">the quiz.</span><button type="button" id="cq-again" hidden>start over</button></div>
+  <div class="cq-bar"><i id="cq-fill"></i></div>
+  <div class="cq-in" id="cq-start">
+    <div class="cq-start"><div>
+      <h2>which print location <em>are you, really?</em></h2>
+      <p>Eight questions. Sixteen possible answers. Zero scientific backing.</p>
+      <div class="btn-row"><button type="button" class="cta-btn inv" id="cq-go">find out.</button></div>
+    </div><div id="cq-art" aria-hidden="true"></div></div>
+  </div>
+  <div class="cq-in" id="cq-ask" tabindex="-1" hidden><h3 id="cq-q"></h3><div class="cq-opts" id="cq-opts"></div></div>
+  <div class="cq-in" id="cq-done" tabindex="-1" hidden>
+    <div class="cq-res"><div id="cq-shirt" aria-hidden="true"></div><div>
+      <p class="cq-kick">babe, you're a</p>
+      <h2 class="cq-name" id="cq-name"></h2>
+      <p id="cq-txt"></p></div></div>
+    <p class="cq-match"><b>your soulmate: <span id="cq-mate"></span>.</b> <span id="cq-why"></span></p>
+    <div class="btn-row"><a class="cta-btn inv" href="__QUOTE__">get something printed there.</a><button type="button" class="cta-btn" id="cq-share">send to your group chat.</button></div>
+  </div>
+</div>
+<h2 id="all-locations">all sixteen, no quiz required.</h2>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  var $=function(i){return document.getElementById("cq-"+i);},box=document.getElementById("cq");
+  /* key: [name in the post, garment, back view, print x, y, width, height, rotation] */
+  var L={
+    ff:["full front","tee",0,68,66,64,62,0], rs:["right sleeve","tee",0,24,66,20,16,-32], ls:["left sleeve","tee",0,156,66,20,16,32],
+    tag:["locker tag","tag",0,89,37,22,14,0], pk:["on the pocket","pocket",0,112,70,24,28,0], rd:["right side","tee",0,56,104,13,62,0],
+    ld:["left side","tee",0,131,104,13,62,0], fb:["full back","tee",1,64,60,72,86,0], lf:["left front","tee",0,112,68,24,18,0],
+    rf:["right front","tee",0,64,68,24,18,0], rl:["right sleeve, long","long",0,25,76,14,66,9], ll:["left sleeve, long","long",0,161,76,14,66,-9],
+    rw:["right wrist","long",0,17,142,18,12,9], lw:["left wrist","long",0,165,142,18,12,-9], hd:["hood","hood",0,67,13,11,20,12], lb:["lower back","tee",1,72,152,56,18,0]
+  };
+  /* answer: [text, main match, runner-up] */
+  var Q=[
+    ["It's Friday night. Where are you?",[
+      ["Making friends with a total stranger. I'm in their wedding now.","fb","rs"],
+      ["Being shushed at a movie. Again.","ls","rl"],
+      ["Somewhere with a tiny umbrella in my drink. I won't bring it up.","tag","rw"],
+      ["Home. Same couch, same show, zero regrets.","ff","pk"]]],
+    ["Describe your relationship with hair dye.",[
+      ["We've been talking for years. Nothing's happened.","ff","lw"],
+      ["It's a new color since I started this quiz.","rd","hd"],
+      ["My sibling had blue hair once. I think about it daily.","ld","lw"],
+      ["Doesn't matter. My hood's up.","hd","tag"]]],
+    ["You're meeting someone new. What's your opening move?",[
+      ["A firm handshake. Always the right hand.","rw","pk"],
+      ["Thirty seconds on who I am and what I do. It's rehearsed.","lf","ld"],
+      ["Photos of my boat.","rs","rf"],
+      ["My catchphrase. Two people on earth get it.","ll","ls"]]],
+    ["What's your toxic trait?",[
+      ["I tell everyone what a good deal I got.","rf","rs"],
+      ["I'll defend every Die Hard. Every single one.","rl","fb"],
+      ["I'm not over a restaurant that closed years ago.","lw","ff"],
+      ["I can't say no to Tyler.","ls","ll"]]],
+    ["Pick a snack.",[
+      ["Popcorn, light on the butter. It's basically a salad.","rf","ld"],
+      ["Whatever's in the lunchbox. I've got work to do.","pk","rw"],
+      ["Is a mai tai a snack?","tag","hd"],
+      ["Cake.","lb","ls"]]],
+    ["Life throws you a curveball. You...",[
+      ["Crush it. Or dodge it. Either way I look great.","hd","fb"],
+      ["Turn it into art. Possibly a zine.","rd","ll"],
+      ["File it, label it, and color-code it. Creatively.","ld","lf"],
+      ["Fix it myself with something from the truck.","pk","ff"]]],
+    ["Who are you in the group chat?",[
+      ["The one with the bit. We've been doing the bit since 2014.","ll","rd"],
+      ["Nine paragraphs about my neighbor's grass.","rs","rl"],
+      ["One thumbs up. Perfectly timed.","rw","tag"],
+      ["\"Remember that place with the good breadsticks?\"","lw","rf"]]],
+    ["Someone's walking behind you. What do they see?",[
+      ["My message. From across the parking lot.","rl","lb"],
+      ["A big idea, a big font, and a conversation starter.","fb","lb"],
+      ["Nothing. Come around front, I have a business card.","lf","rd"],
+      ["You know exactly what they see.","lb","lf"]]]
+  ];
+  var M=[["ff","rd","One of you is about to get talked into the hair thing."],["rs","fb","Finally, someone who wants to hear about the boat."],
+    ["ls","ll","You'll be shushed together."],["tag","rw","Nobody else will notice you two. That's the point."],
+    ["pk","rf","One of you worked hard for the money. The other got it on sale."],["ld","hd","You both know who the cool one is."],
+    ["lf","rl","One elevator pitch, two very different volumes."],["lw","lb","One of you is always looking back. The other is why."]];
+  var B={
+    tee:"M70 30Q100 __N 130 30L160 42L186 84L161 99L148 82V178H52V82L39 99L14 84L40 42Z",
+    long:"M70 30Q100 __N 130 30L158 41Q167 47 171 66L188 160L165 165L148 90V178H52V90L35 165L12 160L29 66Q33 47 42 41Z"};
+  B.pocket=B.tag=B.tee;B.hood=B.long;
+  function shirt(k,plain){
+    var d=L[k],s='fill="#fff" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"';
+    var h='<svg viewBox="0 0 200 190"><path d="'+B[d[1]].replace("__N",d[1]==="tag"?"108":d[2]?"38":"54")+'" '+s+'/>';
+    if(d[1]==="hood")h+='<path d="M66 36Q58 3 100 3Q142 3 134 36Q100 66 66 36Z" '+s+'/><path d="M82 38Q76 18 100 18Q124 18 118 38Q100 52 82 38Z" fill="#1a1a1a"/><path d="M68 178L76 140H124L132 178" fill="none" stroke="#1a1a1a" stroke-width="3"/>';
+    if(d[1]==="tag")h+='<path d="M70 30Q100 38 130 30Q100 108 70 30Z" fill="#ddd" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>';
+    if(d[1]==="pocket")h+='<path d="M109 67H139V96L124 104L109 96Z" fill="none" stroke="#1a1a1a" stroke-width="3"/>';
+    var cx=d[3]+d[5]/2,cy=d[4]+d[6]/2;
+    if(plain)h+='<path transform="translate(100 112) scale(2.1)" d="M0 14C-22 -2 -12 -16 0 -7C12 -16 22 -2 0 14Z" fill="#ff2e88"/>';
+    else h+='<g transform="rotate('+d[7]+' '+cx+' '+cy+')"><rect class="cq-hit" x="'+d[3]+'" y="'+d[4]+'" width="'+d[5]+'" height="'+d[6]+'" rx="2" fill="#ff2e88"/></g>';
+    return h+'</svg>';
+  }
+  function post(k){
+    var hs=box.parentNode.querySelectorAll("h3"),i;
+    for(i=0;i<hs.length;i++)if(!box.contains(hs[i])&&hs[i].textContent.trim()===L[k][0]+".")return hs[i].nextElementSibling.textContent;
+    return "";
+  }
+  function winner(a){
+    var s={},best=null;
+    a.forEach(function(p,i){var o=Q[i][1][p];s[o[1]]=(s[o[1]]||0)+2;s[o[2]]=(s[o[2]]||0)+1;});
+    /* ties go to the most recent main match */
+    for(var i=a.length-1;i>=0;i--){var k=Q[i][1][a[i]][1];if(best===null||s[k]>s[best])best=k;}
+    return best;
+  }
+  var a=[],won;
+  function show(id){
+    ["start","ask","done"].forEach(function(x){$(x).hidden=x!==id;});
+    $("again").hidden=id==="start";$("fill").style.width=(id==="done"?100:a.length/Q.length*100)+"%";
+  }
+  function top(id){$(id).focus({preventScroll:true});if(box.getBoundingClientRect().top<0)box.scrollIntoView();}
+  function ask(){
+    var i=a.length;show("ask");$("step").textContent="question "+(i+1)+" of "+Q.length+".";
+    $("q").textContent=Q[i][0];$("opts").innerHTML="";
+    Q[i][1].forEach(function(o,n){
+      var b=document.createElement("button"),l=document.createElement("b"),t=document.createElement("span");
+      b.type="button";l.textContent="abcd".charAt(n)+".";t.textContent=o[0];b.appendChild(l);b.appendChild(t);
+      b.onclick=function(){a.push(n);if(a.length<Q.length)ask();else done();};
+      $("opts").appendChild(b);
+    });
+    top("ask");
+  }
+  function done(){
+    won=winner(a);show("done");$("step").textContent="the results are in.";
+    var name=L[won][0].replace("on the pocket","pocket print");
+    $("name").innerHTML="<em></em>";$("name").firstChild.textContent=name+".";
+    $("txt").textContent=post(won);$("shirt").innerHTML=shirt(won);
+    M.forEach(function(m){var j=m.indexOf(won);if(j===0||j===1){$("mate").textContent=L[m[1-j]][0].replace("on the pocket","pocket print");$("why").textContent=m[2];}});
+    $("share").textContent="send to your group chat.";
+    if(window.gtag)gtag("event","print_quiz_complete",{print_location:L[won][0]});
+    top("done");
+  }
+  function restart(){a=[];show("start");$("step").textContent="the quiz.";$("go").focus();}
+  $("go").onclick=ask;$("again").onclick=restart;
+  $("share").onclick=function(){
+    var url="https://www.pmapparel.com/blog/what-your-print-location-says-about-you/";
+    var t="I took the print location quiz and I'm a "+L[won][0].replace("on the pocket","pocket print")+". Which one are you?";
+    function copied(){$("share").textContent="copied. go paste it.";}
+    if(navigator.share)navigator.share({text:t,url:url}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(t+" "+url).then(copied,function(){window.prompt("Copy this:",t+" "+url);});
+    else window.prompt("Copy this:",t+" "+url);
+  };
+  $("art").innerHTML=shirt("ff",1);box.hidden=false;
+});
+</script>
+"""
+    return block.replace("__QUOTE__", QUOTE_URL)
+
 def blog():
     path = "/blog/"
     posts = [
@@ -2392,14 +2579,15 @@ def blog():
 <p>It's not just a shirt, it's a relationship, built with trust and an understanding that we aren't just looking to turn a buck. We care about your success. Sometimes the jobs we're working on are full of heavy content or very personal to our client. We want to embrace the hard stuff and honor how much a shirt can mean to you.</p>
 <p><a href="https://vimeo.com/658752386" rel="noopener">Watch: it's not just a shirt (video)</a></p>"""),
         ("what your print location says about you.", "/blog/what-your-print-location-says-about-you/",
-         "Chest, sleeve, full back, pocket, hood: a tongue-in-cheek personality read on every print placement, plus why unique locations make gear people keep wearing.",
+         "Take the quiz. Chest, sleeve, full back, pocket, hood: a tongue-in-cheek personality read on every print placement, plus why unique locations make gear people keep wearing.",
          """
-<h3>full front.</h3><p>You're classic and traditional. You know what works and are sticking to it. You're a little bit leery of change, but that's not a bad thing in most cases. You think about dying your hair a lot, but have never gone through with it.</p>
+{PRINT_QUIZ}
+<h3>full front.</h3><p>You're classic and traditional. You know what works and are sticking to it. You're a little bit leery of change, but that's not a bad thing in most cases. You think about dyeing your hair a lot, but have never gone through with it.</p>
 <h3>right sleeve.</h3><p>You need people to know you're cool. Are you cool? Maybe. You probably have three other locations already on your shirt. You definitely have told us about that hunting trip, or your boat, or how your neighbor's grass is always too long.</p>
 <h3>left sleeve.</h3><p>You're not sure if you need this print, but don't want to offend your friend Tyler by leaving it off the shirt. You're a little bit extra sometimes, but in a fun and quirky way. You've been told to shush during a movie in the last 3 months.</p>
 <h3>locker tag.</h3><p>You're one classy dude. You know that subtlety can bring a lot of attention. You've probably had a mai tai somewhere tropical, but you don't brag about it.</p>
 <h3>on the pocket.</h3><p>You've got calluses on your hands and you worked hard for them. You know that sometimes you need to prioritize function over form. Practical and hard working, we love to see it.</p>
-<h3>right side.</h3><p>You definitely identified with some sort of "counterculture" while growing up. You've got some good ideas and a creative feather in your cap. You think about dying your hair a lot, and always go through with it.</p>
+<h3>right side.</h3><p>You definitely identified with some sort of "counterculture" while growing up. You've got some good ideas and a creative feather in your cap. You think about dyeing your hair a lot, and always go through with it.</p>
 <h3>left side.</h3><p>You had a sibling who identified with some sort of "counterculture" while growing up, and you haven't stopped thinking about how cool they were. Also a creative person, but in a more refined, almost bureaucratic way.</p>
 <h3>full back.</h3><p>You understand that what sells is location, location, location. You've got big ideas and need big ways to share them. You're the type to strike up conversations with strangers and make them feel like an old friend.</p>
 <h3>left front.</h3><p>You're a consummate professional, always ready to discuss your brand. You don't need something loud and attention-seeking to get your ideas across because you have your elevator pitch down pat.</p>
@@ -2450,7 +2638,7 @@ def blog():
     write(path, layout(path, title, desc, body,
                        [blog_schema, breadcrumbs([("Home", "/"), ("Blog", path)])]))
     for t, u, d, b in posts:
-        b = b.replace("{QUOTE_URL}", QUOTE_URL)
+        b = b.replace("{QUOTE_URL}", QUOTE_URL).replace("{PRINT_QUIZ}", print_quiz())
         author, aname, arole, human, iso = blog_author(u)
         byline = f"by {esc(aname)}" + (f", {esc(arole)}" if arole else "") + f" &middot; {human}"
         if arole:
